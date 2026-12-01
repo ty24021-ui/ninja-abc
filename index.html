@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1f3b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>にんじゃ ABC しゅぎょう</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Fredoka:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#1b1f3b; --night2:#2a2f5a; --moon:#fff6c8; --paper:#f6ebc9; --paper-edge:#c9a96b;
+  --ink:#2b2118; --red:#d94b3d; --green:#3fae6a; --gold:#f2c94c; --ghost:#f4f7ff;
+  --letter: 'Fredoka','M PLUS Rounded 1c',system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  font-family:'M PLUS Rounded 1c',system-ui,sans-serif;color:#fff;
+  background:radial-gradient(circle at 80% 8%, #3a4080 0%, var(--night2) 30%, var(--night) 75%);
+}
+/* 星空 */
+#sky{position:fixed;inset:0;pointer-events:none;z-index:0}
+.star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.7;animation:twinkle 3s infinite ease-in-out}
+@keyframes twinkle{50%{opacity:.15}}
+.moon{position:fixed;top:24px;right:24px;width:64px;height:64px;border-radius:50%;background:var(--moon);
+  box-shadow:0 0 40px 10px rgba(255,246,200,.35);z-index:0;transition:opacity .3s}
+body:not(.at-home) .moon{opacity:0}
+.roofs{position:fixed;left:0;right:0;bottom:0;height:70px;z-index:0;opacity:.9}
+
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;z-index:1;
+  padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+.screen.active{display:flex}
+
+button{font-family:inherit;border:none;cursor:pointer;touch-action:manipulation}
+.topbar{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.back{background:rgba(255,255,255,.15);color:#fff;font-size:18px;font-weight:800;padding:10px 16px;border-radius:999px}
+.pill{background:rgba(0,0,0,.25);padding:8px 14px;border-radius:999px;font-weight:800;font-size:16px}
+
+/* ホーム */
+.title{margin:36px 0 4px;font-size:clamp(28px,8vw,40px);font-weight:800;text-align:center;line-height:1.25;
+  text-shadow:0 3px 0 #000a}
+.title small{display:block;font-size:.5em;color:var(--gold);letter-spacing:.1em}
+.hero{font-size:84px;margin:10px 0 4px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.scrolls{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.scroll{position:relative;display:flex;align-items:center;gap:14px;text-align:left;
+  background:var(--paper);color:var(--ink);border-radius:14px;padding:14px 18px;
+  border-left:12px solid #7a3b2a;border-right:12px solid #7a3b2a;
+  box-shadow:0 6px 0 #0006;transition:transform .1s}
+.scroll:active{transform:translateY(4px);box-shadow:0 2px 0 #0006}
+.scroll .num{font-size:28px;font-weight:800;color:var(--red);writing-mode:vertical-rl;letter-spacing:.05em}
+.scroll .name{font-size:22px;font-weight:800}
+.scroll .desc{font-size:14px;opacity:.75}
+.scroll .stars{position:absolute;right:12px;top:8px;font-size:16px;letter-spacing:2px}
+.scroll.locked{filter:grayscale(1);opacity:.55}
+.scroll.locked::after{content:"🔒 ちかいうちに";position:absolute;right:12px;bottom:8px;font-size:13px;font-weight:800}
+
+/* 一の巻 */
+.stage{position:relative;width:100%;max-width:520px;flex:0 0 auto;height:min(36vh,280px);
+  display:flex;align-items:center;justify-content:center;margin:6px 0 10px}
+.bigcard{position:relative;width:min(62vw,240px);aspect-ratio:1;border-radius:28px;background:var(--paper);
+  color:var(--ink);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 0 #0007, inset 0 0 0 6px var(--paper-edge);font-family:var(--letter);
+  font-size:min(40vw,160px);line-height:1}
+.bigcard .pair{position:absolute;bottom:10px;right:16px;font-size:28px;opacity:.55}
+.bigcard.pop{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(.4) rotate(-12deg);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:20px;font-weight:800;color:var(--ink)}
+.grid{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
+  overflow-y:auto;padding:4px 2px 12px;flex:1 1 auto;align-content:start}
+.tile{aspect-ratio:1;border-radius:14px;background:#ffffff1f;color:#fff;font-family:var(--letter);
+  font-size:clamp(24px,7vw,34px);display:flex;align-items:center;justify-content:center;position:relative;
+  box-shadow:0 4px 0 #0005;transition:transform .08s}
+.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+.tile.seen{background:var(--gold);color:var(--ink)}
+.toggle{display:flex;background:rgba(0,0,0,.3);border-radius:999px;padding:4px}
+.toggle button{background:none;color:#fff;font-weight:800;font-size:16px;padding:8px 14px;border-radius:999px}
+.toggle button.on{background:#fff;color:var(--night)}
+
+/* けむり */
+.smoke{position:absolute;width:60px;height:60px;border-radius:50%;background:#fff;opacity:0;pointer-events:none;
+  animation:puff .7s ease-out forwards}
+@keyframes puff{0%{opacity:.9;transform:translate(0,0) scale(.3)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.6)}}
+
+/* 二の巻 */
+.modes{display:flex;flex-direction:column;gap:12px;width:100%;max-width:360px;margin-top:20px}
+.modebtn{background:var(--paper);color:var(--ink);font-size:22px;font-weight:800;padding:16px;border-radius:16px;
+  box-shadow:0 6px 0 #0006}
+.modebtn:active{transform:translateY(4px);box-shadow:0 2px 0 #0006}
+.modebtn span{font-family:var(--letter);color:var(--red);margin-left:8px}
+.dots{display:flex;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;background:#ffffff33}
+.dot.ok{background:var(--gold)}.dot.now{background:#fff}
+.asker{display:flex;align-items:center;gap:10px;margin:14px 0 6px;width:100%;max-width:520px;justify-content:center}
+.asker .ninja{font-size:64px}
+.bubble{position:relative;background:#fff;color:var(--ink);border-radius:20px;padding:12px 18px;font-weight:800;font-size:20px;
+  display:flex;align-items:center;gap:10px}
+.bubble::before{content:"";position:absolute;left:-12px;top:50%;margin-top:-10px;border:10px solid transparent;border-right-color:#fff;border-left:0}
+.bubble .q{font-family:var(--letter);font-size:30px;color:var(--red)}
+.speaker{background:var(--red);color:#fff;border-radius:50%;width:48px;height:48px;font-size:24px;flex:0 0 auto}
+.field{position:relative;width:100%;max-width:520px;flex:1 1 auto;display:flex;justify-content:space-around;align-items:center}
+.ghost{position:relative;width:30%;max-width:140px;background:none;padding:0;animation:float 2.6s ease-in-out infinite}
+.ghost:nth-child(2){animation-delay:-.9s}.ghost:nth-child(3){animation-delay:-1.7s}
+@keyframes float{50%{transform:translateY(-14px)}}
+.ghost svg{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 10px #0006)}
+.ghost .gl{font-family:var(--letter);font-size:56px;fill:var(--ink)}
+.ghost.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-10px) rotate(-6deg)}40%,80%{transform:translateX(10px) rotate(6deg)}}
+.ghost.gone{animation:gone .5s forwards}
+@keyframes gone{to{transform:scale(1.4) translateY(-30px);opacity:0}}
+.shuriken{position:fixed;width:56px;height:56px;z-index:5;pointer-events:none;left:0;top:0}
+.feedback{height:44px;font-size:28px;font-weight:800;text-shadow:0 3px 0 #000a;margin-bottom:8px}
+.feedback.good{color:var(--gold)}.feedback.bad{color:#ffb3a8}
+
+/* 結果 */
+.result{margin-top:40px;text-align:center}
+.result .big{font-size:96px}
+.result .stars{font-size:56px;letter-spacing:6px;margin:8px 0}
+.result h2{font-size:30px;margin:6px 0 4px}
+.result p{font-size:18px;opacity:.85;margin:0 0 24px}
+.btnrow{display:flex;flex-direction:column;gap:12px;width:100%;max-width:320px;margin:0 auto}
+
+/* クリア演出 */
+#celebrate{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10;
+  background:#000a;flex-direction:column;text-align:center;padding:24px}
+#celebrate.show{display:flex}
+#celebrate .makimono{background:var(--paper);color:var(--ink);border-left:16px solid #7a3b2a;border-right:16px solid #7a3b2a;
+  border-radius:12px;padding:26px 22px;max-width:340px;animation:pop .5s ease}
+#celebrate h2{margin:6px 0;font-size:28px;color:var(--red)}
+#celebrate p{font-size:18px;margin:6px 0 16px}
+.confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:11;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body class="at-home">
+<div id="sky"></div>
+<div class="moon"></div>
+<svg class="roofs" viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 70 V40 L30 28 L60 40 V30 L95 14 L130 30 V42 L170 26 L210 42 V34 L250 18 L290 34 V44 L330 30 L370 44 V36 L400 28 V70Z" fill="#0f1228"/>
+</svg>
+
+<!-- ホーム -->
+<section id="home" class="screen active">
+  <div class="title"><small>めざせ！ めんきょかいでん</small>にんじゃ ABC<br>しゅぎょう</div>
+  <div class="hero">🥷</div>
+  <div class="scrolls">
+    <button class="scroll" id="go-learn">
+      <div class="num">いちのまき</div>
+      <div><div class="name">もじの まき</div><div class="desc">ABC を タッチして おぼえよう</div></div>
+      <div class="stars" id="learn-stars"></div>
+    </button>
+    <button class="scroll" id="go-quiz">
+      <div class="num">にのまき</div>
+      <div><div class="name">しゅりけんの まき</div><div class="desc">おばけを たいじ！ もじクイズ</div></div>
+      <div class="stars" id="quiz-stars"></div>
+    </button>
+    <button class="scroll locked" disabled>
+      <div class="num">さんのまき</div>
+      <div><div class="name">ローマじの まき</div><div class="desc">K ＋ A ＝ か！</div></div>
+    </button>
+  </div>
+</section>
+
+<!-- 一の巻 -->
+<section id="learn" class="screen">
+  <div class="topbar">
+    <button class="back" data-home>← もどる</button>
+    <div class="toggle" id="case-toggle">
+      <button data-case="upper" class="on">ABC</button>
+      <button data-case="lower">abc</button>
+    </div>
+    <div class="pill" id="learn-count">0/26</div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="bigcard" id="bigcard"><div class="hint">したの もじを<br>タッチしてね</div></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<!-- 二の巻：モード選択 -->
+<section id="quizmenu" class="screen">
+  <div class="topbar"><button class="back" data-home>← もどる</button><div></div></div>
+  <div class="title" style="margin-top:20px">しゅりけんの まき</div>
+  <div class="hero" style="font-size:64px">👻</div>
+  <p style="font-size:18px;text-align:center;margin:0 0 4px">きこえた もじの おばけに<br>しゅりけんを なげよう！</p>
+  <div class="modes">
+    <button class="modebtn" data-mode="upper">おおもじ<span>ABC</span></button>
+    <button class="modebtn" data-mode="lower">こもじ<span>abc</span></button>
+    <button class="modebtn" data-mode="mix">まぜこぜ<span>Aa</span></button>
+  </div>
+</section>
+
+<!-- 二の巻：クイズ -->
+<section id="quiz" class="screen">
+  <div class="topbar">
+    <button class="back" data-home>← やめる</button>
+    <div class="dots" id="dots"></div>
+  </div>
+  <div class="asker">
+    <div class="ninja">🥷</div>
+    <div class="bubble"><span id="ask-text">この もじ どれ？</span><button class="speaker" id="replay" aria-label="もういちど きく">🔊</button></div>
+  </div>
+  <div class="field" id="field"></div>
+  <div class="feedback" id="feedback"></div>
+</section>
+
+<!-- 結果 -->
+<section id="result" class="screen">
+  <div class="result">
+    <div class="big" id="res-face">🥷</div>
+    <div class="stars" id="res-stars"></div>
+    <h2 id="res-title"></h2>
+    <p id="res-msg"></p>
+    <div class="btnrow">
+      <button class="modebtn" id="again">もういっかい</button>
+      <button class="modebtn" data-home>まきものに もどる</button>
+    </div>
+  </div>
+</section>
+
+<div id="celebrate">
+  <div class="makimono">
+    <div style="font-size:56px">📜</div>
+    <h2 id="cel-title"></h2>
+    <p id="cel-msg"></p>
+    <button class="modebtn" id="cel-ok">やったー！</button>
+  </div>
+</div>
+
+<script>
+(() => {
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const QUIZ_LEN = 10;
+
+/* ---------- 保存（このスマホの中だけ） ---------- */
+const SAVE_KEY = 'ninja-abc-v1';
+let save = { seen:{upper:{}, lower:{}}, quizStars:{upper:0, lower:0, mix:0} };
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = Object.assign(save, s); } catch(e){}
+function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
+
+/* ---------- 星空 ---------- */
+const sky = document.getElementById('sky');
+for (let i=0;i<40;i++){ const s=document.createElement('div'); s.className='star';
+  s.style.left=Math.random()*100+'%'; s.style.top=Math.random()*70+'%';
+  s.style.animationDelay=(-Math.random()*3)+'s'; sky.appendChild(s); }
+
+/* ---------- 音声よみあげ ---------- */
+const synth = window.speechSynthesis;
+let enVoice=null, jaVoice=null;
+function pickVoices(){
+  if (!synth) return;
+  const vs = synth.getVoices();
+  enVoice = vs.find(v=>v.lang==='en-US') || vs.find(v=>v.lang && v.lang.startsWith('en')) || null;
+  jaVoice = vs.find(v=>v.lang==='ja-JP') || vs.find(v=>v.lang && v.lang.startsWith('ja')) || null;
+}
+if (synth){ pickVoices(); synth.onvoiceschanged = pickVoices; }
+function say(text, lang='en'){
+  if (!synth) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  if (lang==='en'){ u.lang='en-US'; if(enVoice) u.voice=enVoice; u.rate=0.8; }
+  else { u.lang='ja-JP'; if(jaVoice) u.voice=jaVoice; u.rate=1.0; u.pitch=1.2; }
+  synth.speak(u);
+}
+// 文字の名前はかならず大文字で読ませる（小文字の a は「ア」と読まれてしまうため）
+const sayLetter = L => say(L.toUpperCase(), 'en');
+
+/* ---------- 効果音 ---------- */
+let actx=null;
+function ac(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return actx; }
+function tone(freq, dur=0.12, type='triangle', when=0, vol=0.18){
+  const a=ac(); if(!a) return;
+  const t=a.currentTime+when, o=a.createOscillator(), g=a.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur);
+}
+const sfx = {
+  pop(){ tone(520,.08); tone(780,.1,'triangle',.06); },
+  good(){ [660,880,1175].forEach((f,i)=>tone(f,.16,'triangle',i*.09)); },
+  bad(){ tone(300,.18,'sawtooth',0,.08); tone(240,.22,'sawtooth',.12,.08); },
+  whoosh(){ const a=ac(); if(!a) return; const t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(1200,t); o.frequency.exponentialRampToValueAtTime(300,t+.25);
+    g.gain.setValueAtTime(.12,t); g.gain.exponentialRampToValueAtTime(.001,t+.25); o.connect(g).connect(a.destination); o.start(t); o.stop(t+.26); },
+  fanfare(){ [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.22,'square',i*.13,.08)); }
+};
+
+/* ---------- 画面きりかえ ---------- */
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id)); document.body.classList.toggle('at-home', id==='home'||id==='result'); }
+document.querySelectorAll('[data-home]').forEach(b=>b.addEventListener('click',()=>{ if(synth) synth.cancel(); clearTimeout(quizTimer); refreshHome(); show('home'); }));
+function starStr(n,max=3){ return '★'.repeat(n)+'☆'.repeat(max-n); }
+function refreshHome(){
+  const u=Object.keys(save.seen.upper).length, l=Object.keys(save.seen.lower).length;
+  document.getElementById('learn-stars').textContent = (u>=26?'⭐':'') + (l>=26?'⭐':'');
+  const q = Math.max(save.quizStars.upper, save.quizStars.lower, save.quizStars.mix);
+  document.getElementById('quiz-stars').textContent = q ? '⭐'.repeat(q) : '';
+}
+refreshHome();
+
+/* ---------- けむり ---------- */
+function smokeAt(el){
+  const r=el.getBoundingClientRect(), host=document.body;
+  for(let i=0;i<8;i++){
+    const s=document.createElement('div'); s.className='smoke';
+    const ang=i/8*Math.PI*2;
+    s.style.left=(r.left+r.width/2-30)+'px'; s.style.top=(r.top+r.height/2-30)+'px'; s.style.position='fixed';
+    s.style.setProperty('--dx',Math.cos(ang)*r.width*0.6+'px'); s.style.setProperty('--dy',Math.sin(ang)*r.height*0.6+'px');
+    host.appendChild(s); setTimeout(()=>s.remove(),750);
+  }
+}
+
+/* ---------- 一の巻：もじの まき ---------- */
+let curCase='upper';
+const grid=document.getElementById('grid'), bigcard=document.getElementById('bigcard');
+function cased(L){ return curCase==='upper'? L : L.toLowerCase(); }
+function buildGrid(){
+  grid.innerHTML='';
+  LETTERS.forEach(L=>{
+    const b=document.createElement('button'); b.className='tile'+(save.seen[curCase][L]?' seen':'');
+    b.textContent=cased(L);
+    b.addEventListener('click',()=>tapLetter(L,b));
+    grid.appendChild(b);
+  });
+  updateCount();
+}
+function updateCount(){ document.getElementById('learn-count').textContent=Object.keys(save.seen[curCase]).length+'/26'; }
+function tapLetter(L,tile){
+  ac();
+  bigcard.innerHTML='';
+  bigcard.textContent=cased(L);
+  const pair=document.createElement('div'); pair.className='pair';
+  pair.textContent = curCase==='upper'? L.toLowerCase() : L; bigcard.appendChild(pair);
+  bigcard.classList.remove('pop'); void bigcard.offsetWidth; bigcard.classList.add('pop');
+  smokeAt(bigcard); sfx.pop(); sayLetter(L);
+  const wasAll = Object.keys(save.seen[curCase]).length>=26;
+  if(!save.seen[curCase][L]){ save.seen[curCase][L]=true; persist(); tile.classList.add('seen'); updateCount(); }
+  if(!wasAll && Object.keys(save.seen[curCase]).length>=26){
+    setTimeout(()=>celebrate('いちのまき クリア！',
+      curCase==='upper' ? 'おおもじ 26こ ぜんぶ みたね！<br>つぎは こもじ abc にも ちょうせん！' : 'こもじも ぜんぶ みたね！<br>しゅりけんの まきに いってみよう！'),900);
+  }
+}
+document.querySelectorAll('#case-toggle button').forEach(b=>b.addEventListener('click',()=>{
+  curCase=b.dataset.case;
+  document.querySelectorAll('#case-toggle button').forEach(x=>x.classList.toggle('on',x===b));
+  bigcard.innerHTML='<div class="hint">したの もじを<br>タッチしてね</div>';
+  buildGrid();
+}));
+document.getElementById('go-learn').addEventListener('click',()=>{ ac(); buildGrid(); show('learn'); });
+
+/* ---------- 二の巻：しゅりけんの まき ---------- */
+const GHOST_SVG = (txt)=>`<svg viewBox="0 0 120 140" aria-hidden="true">
+  <path d="M10 60 Q10 6 60 6 Q110 6 110 60 V128 L96 116 L82 130 L68 116 L54 130 L40 116 L26 130 L10 118 Z" fill="var(--ghost)"/>
+  <ellipse cx="42" cy="44" rx="6" ry="8" fill="#2b2118"/><ellipse cx="78" cy="44" rx="6" ry="8" fill="#2b2118"/>
+  <ellipse cx="32" cy="58" rx="7" ry="4" fill="#ffb3c1" opacity=".7"/><ellipse cx="88" cy="58" rx="7" ry="4" fill="#ffb3c1" opacity=".7"/>
+  <text class="gl" x="60" y="102" text-anchor="middle">${txt}</text></svg>`;
+const SHURIKEN_SVG = `<svg viewBox="-50 -50 100 100"><g fill="#9aa3b5" stroke="#4a5163" stroke-width="3">
+  <path d="M0-48 L10-10 L48 0 L10 10 L0 48 L-10 10 L-48 0 L-10-10Z"/></g><circle r="8" fill="#2b2f3d"/></svg>`;
+
+let mode='upper', questions=[], qi=0, score=0, firstTry=true, answer=null, shown='', locked=false, quizTimer=null;
+const field=document.getElementById('field'), fb=document.getElementById('feedback'), dots=document.getElementById('dots');
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+function showForm(L){ if(mode==='upper') return L; if(mode==='lower') return L.toLowerCase(); return Math.random()<.5?L:L.toLowerCase(); }
+
+function startQuiz(m){
+  mode=m; ac();
+  questions=shuffle([...LETTERS]).slice(0,QUIZ_LEN); qi=0; score=0;
+  dots.innerHTML=''; for(let i=0;i<QUIZ_LEN;i++){ const d=document.createElement('div'); d.className='dot'; dots.appendChild(d); }
+  show('quiz'); nextQ();
+}
+function nextQ(){
+  if(qi>=QUIZ_LEN) return finish();
+  locked=false; firstTry=true; fb.textContent=''; fb.className='feedback';
+  answer=questions[qi];
+  [...dots.children].forEach((d,i)=>{ d.classList.toggle('now',i===qi); });
+  const others=shuffle(LETTERS.filter(L=>L!==answer)).slice(0,2);
+  const choices=shuffle([answer,...others]);
+  field.innerHTML='';
+  choices.forEach(L=>{
+    const g=document.createElement('button'); g.className='ghost'; g.dataset.l=L;
+    g.innerHTML=GHOST_SVG(showForm(L));
+    g.addEventListener('click',()=>pick(g,L));
+    field.appendChild(g);
+  });
+  document.getElementById('ask-text').textContent='この もじ どれ？';
+  setTimeout(()=>sayLetter(answer),350);
+}
+function throwShuriken(target, done){
+  const s=document.createElement('div'); s.className='shuriken'; s.innerHTML=SHURIKEN_SVG; document.body.appendChild(s);
+  const r=target.getBoundingClientRect();
+  const sx=window.innerWidth/2-28, sy=window.innerHeight-90, ex=r.left+r.width/2-28, ey=r.top+r.height/2-28;
+  sfx.whoosh();
+  const anim=s.animate([{transform:`translate(${sx}px,${sy}px) rotate(0deg)`},{transform:`translate(${ex}px,${ey}px) rotate(900deg)`}],{duration:380,easing:'ease-in'});
+  anim.onfinish=()=>{ s.remove(); done(); };
+}
+function pick(g,L){
+  if(locked) return;
+  if(L===answer){
+    locked=true;
+    throwShuriken(g,()=>{
+      smokeAt(g); g.classList.add('gone'); sfx.good();
+      if(firstTry){ score++; dots.children[qi].classList.add('ok'); }
+      fb.textContent = firstTry ? ['やった！','おみごと！','すごい！','さすが！'][Math.random()*4|0] : 'たおした！';
+      fb.className='feedback good';
+      qi++; quizTimer=setTimeout(nextQ,1200);
+    });
+  } else {
+    firstTry=false;
+    g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+    sfx.bad(); fb.textContent='おしい！ もういっかい'; fb.className='feedback bad';
+    setTimeout(()=>sayLetter(answer),500);
+  }
+}
+function finish(){
+  const stars = score>=9?3 : score>=6?2 : 1;
+  if(stars>save.quizStars[mode]){ save.quizStars[mode]=stars; persist(); }
+  document.getElementById('res-stars').textContent=starStr(stars);
+  document.getElementById('res-face').textContent= stars===3?'🏆':'🥷';
+  document.getElementById('res-title').textContent= stars===3?'めんきょかいでん！':'しゅぎょう おつかれさま！';
+  document.getElementById('res-msg').textContent = `${QUIZ_LEN}もん ちゅう ${score}もん いっぱつで たおしたよ`;
+  show('result');
+  if(stars===3){ sfx.fanfare(); confetti(); say('めんきょかいでん！','ja'); } else { sfx.good(); }
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>startQuiz(b.dataset.mode)));
+document.getElementById('go-quiz').addEventListener('click',()=>{ ac(); show('quizmenu'); });
+document.getElementById('replay').addEventListener('click',()=>{ if(answer) sayLetter(answer); });
+document.getElementById('again').addEventListener('click',()=>startQuiz(mode));
+
+/* ---------- お祝い ---------- */
+function confetti(){
+  const colors=['#f2c94c','#d94b3d','#3fae6a','#6aa8ff','#fff'];
+  for(let i=0;i<50;i++){ const c=document.createElement('div'); c.className='confetti';
+    c.style.left=Math.random()*100+'vw'; c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(1.8+Math.random()*1.6)+'s'; c.style.animationDelay=(Math.random()*.6)+'s';
+    document.body.appendChild(c); setTimeout(()=>c.remove(),4200); }
+}
+function celebrate(title,msg){
+  document.getElementById('cel-title').textContent=title;
+  document.getElementById('cel-msg').innerHTML=msg;
+  document.getElementById('celebrate').classList.add('show');
+  sfx.fanfare(); confetti();
+}
+document.getElementById('cel-ok').addEventListener('click',()=>{ document.getElementById('celebrate').classList.remove('show'); refreshHome(); });
+})();
+</script>
+</body>
+</html>
