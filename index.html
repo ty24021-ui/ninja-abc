@@ -97,10 +97,12 @@ button{font-family:inherit;border:none;cursor:pointer;touch-action:manipulation}
 .dot{width:12px;height:12px;border-radius:50%;background:#ffffff33}
 .dot.ok{background:var(--gold)}.dot.now{background:#fff}
 .asker{display:flex;align-items:center;gap:10px;margin:14px 0 6px;width:100%;max-width:520px;justify-content:center}
-.asker .ninja{font-size:64px}
+.asker .ninja{font-size:52px;flex:0 0 auto}
 .bubble{position:relative;background:#fff;color:var(--ink);border-radius:20px;padding:12px 18px;font-weight:800;font-size:20px;
-  display:flex;align-items:center;gap:10px}
+  display:flex;align-items:center;gap:10px;min-width:0;max-width:calc(100% - 70px)}
 .bubble::before{content:"";position:absolute;left:-12px;top:50%;margin-top:-10px;border:10px solid transparent;border-right-color:#fff;border-left:0}
+.bubble .kana{color:var(--red);font-size:clamp(18px,6vw,26px);white-space:nowrap}
+#ask-text{min-width:0}
 .bubble .q{font-family:var(--letter);font-size:30px;color:var(--red)}
 .speaker{background:var(--red);color:#fff;border-radius:50%;width:48px;height:48px;font-size:24px;flex:0 0 auto}
 .field{position:relative;width:100%;max-width:520px;flex:1 1 auto;display:flex;justify-content:space-around;align-items:center}
@@ -203,7 +205,7 @@ button{font-family:inherit;border:none;cursor:pointer;touch-action:manipulation}
   </div>
   <div class="asker">
     <div class="ninja">🥷</div>
-    <div class="bubble"><span id="ask-text">この もじ どれ？</span><button class="speaker" id="replay" aria-label="もういちど きく">🔊</button></div>
+    <div class="bubble"><span id="ask-text"></span><button class="speaker" id="replay" aria-label="もういちど きく">🔊</button></div>
   </div>
   <div class="field" id="field"></div>
   <div class="feedback" id="feedback"></div>
@@ -236,6 +238,10 @@ button{font-family:inherit;border:none;cursor:pointer;touch-action:manipulation}
 (() => {
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const QUIZ_LEN = 10;
+// 文字の読み方（カタカナ）。読み上げ音声（アメリカ英語）に合わせている
+const KANA = {A:'エー',B:'ビー',C:'シー',D:'ディー',E:'イー',F:'エフ',G:'ジー',H:'エイチ',I:'アイ',J:'ジェー',
+  K:'ケー',L:'エル',M:'エム',N:'エヌ',O:'オー',P:'ピー',Q:'キュー',R:'アール',S:'エス',T:'ティー',U:'ユー',
+  V:'ブイ',W:'ダブリュー',X:'エックス',Y:'ワイ',Z:'ズィー'};
 
 /* ---------- 保存（このスマホの中だけ） ---------- */
 const SAVE_KEY = 'ninja-abc-v1';
@@ -387,7 +393,7 @@ function nextQ(){
     g.addEventListener('click',()=>pick(g,L));
     field.appendChild(g);
   });
-  document.getElementById('ask-text').textContent='この もじ どれ？';
+  document.getElementById('ask-text').innerHTML=`<span class="kana">「${KANA[answer]}」</span>は どれ？`;
   setTimeout(()=>sayLetter(answer),350);
 }
 function throwShuriken(target, done){
