@@ -101,7 +101,8 @@ button{font-family:inherit;border:none;cursor:pointer;touch-action:manipulation}
 .bubble{position:relative;background:#fff;color:var(--ink);border-radius:20px;padding:12px 18px;font-weight:800;font-size:20px;
   display:flex;align-items:center;gap:10px;min-width:0;max-width:calc(100% - 70px)}
 .bubble::before{content:"";position:absolute;left:-12px;top:50%;margin-top:-10px;border:10px solid transparent;border-right-color:#fff;border-left:0}
-.bubble .kana{color:var(--red);font-size:clamp(18px,6vw,26px);white-space:nowrap}
+.bubble .kana{display:block;color:var(--red);font-size:clamp(18px,6vw,26px);white-space:nowrap}
+.bubble .kana small{font-size:.6em}
 #ask-text{min-width:0}
 .bubble .q{font-family:var(--letter);font-size:30px;color:var(--red)}
 .speaker{background:var(--red);color:#fff;border-radius:50%;width:48px;height:48px;font-size:24px;flex:0 0 auto}
@@ -242,6 +243,8 @@ const QUIZ_LEN = 10;
 const KANA = {A:'エー',B:'ビー',C:'シー',D:'ディー',E:'イー',F:'エフ',G:'ジー',H:'エイチ',I:'アイ',J:'ジェー',
   K:'ケー',L:'エル',M:'エム',N:'エヌ',O:'オー',P:'ピー',Q:'キュー',R:'アール',S:'エス',T:'ティー',U:'ユー',
   V:'ブイ',W:'ダブリュー',X:'エックス',Y:'ワイ',Z:'ズィー'};
+// 日本でよく使う別の読み方（小さく そえて表示）
+const KANA_ALT = {Z:'ゼット'};
 
 /* ---------- 保存（このスマホの中だけ） ---------- */
 const SAVE_KEY = 'ninja-abc-v1';
@@ -393,7 +396,7 @@ function nextQ(){
     g.addEventListener('click',()=>pick(g,L));
     field.appendChild(g);
   });
-  document.getElementById('ask-text').innerHTML=`<span class="kana">「${KANA[answer]}」</span>は どれ？`;
+  document.getElementById('ask-text').innerHTML=`<span class="kana">「${KANA[answer]}」${KANA_ALT[answer]?`<small>（${KANA_ALT[answer]}）</small>`:''}</span>は どれ？`;
   setTimeout(()=>sayLetter(answer),350);
 }
 function throwShuriken(target, done){
