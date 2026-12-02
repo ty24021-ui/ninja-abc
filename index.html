@@ -120,6 +120,23 @@ button{font-family:inherit;border:none;cursor:pointer;touch-action:manipulation}
 .feedback{height:44px;font-size:28px;font-weight:800;text-shadow:0 3px 0 #000a;margin-bottom:8px}
 .feedback.good{color:var(--gold)}.feedback.bad{color:#ffb3a8}
 
+/* にがて・おうちのかたへ */
+.modebtn.weakbtn{background:#ffd6cf}
+.modebtn:disabled{opacity:.5}
+.parentlink{margin-top:auto;background:none;color:#ffffffaa;font-size:14px;font-weight:800;text-decoration:underline;padding:12px}
+.parent{width:100%;max-width:520px;flex:1 1 auto;overflow-y:auto;background:#fffdf5;color:var(--ink);border-radius:16px;padding:6px 16px 20px;margin-top:8px;font-size:15px}
+.parent h3{font-size:17px;margin:16px 0 8px;border-left:6px solid var(--red);padding-left:8px}
+.parent .muted{color:#6b5d4d;font-size:13px;margin:6px 0}
+.parent .chips{display:flex;flex-wrap:wrap;gap:8px}
+.parent .chip{font-family:var(--letter);font-size:26px;background:#ffd6cf;border-radius:10px;padding:2px 10px}
+.parent .chip small{font-family:'M PLUS Rounded 1c',sans-serif;font-size:11px;margin-left:4px}
+.parent .pairs{margin:0;padding-left:20px}.parent .pairs b{font-family:var(--letter);font-size:20px;color:var(--red)}
+.parent table{width:100%;border-collapse:collapse;font-size:14px}
+.parent th,.parent td{border-bottom:1px solid #e8dcc0;padding:6px 4px;text-align:center}
+.parent td.lt{font-family:var(--letter);font-size:22px}
+.parent tr.w{background:#fff0ec}
+.resetbtn{margin-top:20px;width:100%;background:#eee;color:#a33;font-weight:800;font-size:15px;padding:12px;border-radius:12px}
+.result p{white-space:pre-line}
 /* 結果 */
 .result{margin-top:40px;text-align:center}
 .result .big{font-size:96px}
@@ -167,6 +184,7 @@ button{font-family:inherit;border:none;cursor:pointer;touch-action:manipulation}
       <div><div class="name">ローマじの まき</div><div class="desc">K ＋ A ＝ か！</div></div>
     </button>
   </div>
+  <button class="parentlink" id="go-parent">おうちのかたへ（きろく）</button>
 </section>
 
 <!-- 一の巻 -->
@@ -195,6 +213,7 @@ button{font-family:inherit;border:none;cursor:pointer;touch-action:manipulation}
     <button class="modebtn" data-mode="upper">おおもじ<span>ABC</span></button>
     <button class="modebtn" data-mode="lower">こもじ<span>abc</span></button>
     <button class="modebtn" data-mode="mix">まぜこぜ<span>Aa</span></button>
+    <button class="modebtn weakbtn" data-mode="weak" id="weak-btn">にがて しゅぎょう</button>
   </div>
 </section>
 
@@ -226,6 +245,15 @@ button{font-family:inherit;border:none;cursor:pointer;touch-action:manipulation}
   </div>
 </section>
 
+<!-- おうちのかたへ -->
+<section id="parent" class="screen">
+  <div class="topbar"><button class="back" data-home>← もどる</button><div class="pill">おうちのかたへ</div></div>
+  <div class="parent">
+    <div id="parent-body"></div>
+    <button class="resetbtn" id="reset">クイズの記録をリセット</button>
+  </div>
+</section>
+
 <div id="celebrate">
   <div class="makimono">
     <div style="font-size:56px">📜</div>
@@ -248,7 +276,7 @@ const KANA_ALT = {Z:'ゼット'};
 
 /* ---------- 保存（このスマホの中だけ） ---------- */
 const SAVE_KEY = 'ninja-abc-v1';
-let save = { seen:{upper:{}, lower:{}}, quizStars:{upper:0, lower:0, mix:0} };
+let save = { seen:{upper:{}, lower:{}}, quizStars:{upper:0, lower:0, mix:0}, stats:{}, confuse:{} };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = Object.assign(save, s); } catch(e){}
 function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
 
@@ -300,7 +328,7 @@ const sfx = {
 };
 
 /* ---------- 画面きりかえ ---------- */
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id)); document.body.classList.toggle('at-home', id==='home'||id==='result'); }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id)); document.body.classList.toggle('at-home', id==='home'||id==='result'); if(id!=='result') document.querySelectorAll('.confetti').forEach(c=>c.remove()); }
 document.querySelectorAll('[data-home]').forEach(b=>b.addEventListener('click',()=>{ if(synth) synth.cancel(); clearTimeout(quizTimer); refreshHome(); show('home'); }));
 function starStr(n,max=3){ return '★'.repeat(n)+'☆'.repeat(max-n); }
 function refreshHome(){
@@ -370,30 +398,81 @@ const GHOST_SVG = (txt)=>`<svg viewBox="0 0 120 140" aria-hidden="true">
 const SHURIKEN_SVG = `<svg viewBox="-50 -50 100 100"><g fill="#9aa3b5" stroke="#4a5163" stroke-width="3">
   <path d="M0-48 L10-10 L48 0 L10 10 L0 48 L-10 10 L-48 0 L-10-10Z"/></g><circle r="8" fill="#2b2f3d"/></svg>`;
 
-let mode='upper', questions=[], qi=0, score=0, firstTry=true, answer=null, shown='', locked=false, quizTimer=null;
+let mode='upper', questions=[], qi=0, score=0, firstTry=true, answer=null, answerKey=null, locked=false, quizTimer=null, graduated=[];
 const field=document.getElementById('field'), fb=document.getElementById('feedback'), dots=document.getElementById('dots');
+const GRADUATE = 5;   // にがてな文字は、5回れんぞくで いっぱつ正解したら そつぎょう
 
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
-function showForm(L){ if(mode==='upper') return L; if(mode==='lower') return L.toLowerCase(); return Math.random()<.5?L:L.toLowerCase(); }
+const isLower = k => k!==k.toUpperCase();
+const st = k => save.stats[k] || (save.stats[k]={ok:0,ng:0,streak:0,weak:false});
+const isWeak = k => !!(save.stats[k] && save.stats[k].weak);
+const weakKeys = () => Object.keys(save.stats).filter(k=>save.stats[k].weak);
+
+// 出題する文字（ひょうじする形）を決める
+function formFor(L){
+  if(mode==='upper') return L;
+  if(mode==='lower') return L.toLowerCase();
+  const u=isWeak(L), l=isWeak(L.toLowerCase());
+  if(u&&!l) return Math.random()<.8?L:L.toLowerCase();
+  if(l&&!u) return Math.random()<.8?L.toLowerCase():L;
+  return Math.random()<.5?L:L.toLowerCase();
+}
+// ふつうのクイズ：にがてな文字ほど 出やすくする（おもみ つき ちゅうせん）
+function pickNormal(){
+  const pool=LETTERS.map(L=>{
+    const keys = mode==='upper'?[L] : mode==='lower'?[L.toLowerCase()] : [L,L.toLowerCase()];
+    return {L, w: keys.some(isWeak) ? 5 : 1};
+  });
+  const out=[];
+  while(out.length<QUIZ_LEN){
+    const total=pool.reduce((s,p)=>s+p.w,0); let r=Math.random()*total, i=0;
+    while(r>=pool[i].w){ r-=pool[i].w; i++; }
+    out.push(formFor(pool[i].L)); pool.splice(i,1);
+  }
+  return out;
+}
+// にがて しゅぎょう：にがてな文字だけを くりかえし出す（同じ文字が 2回つづかないように）
+function pickWeak(){
+  const ws=weakKeys(), out=[];
+  while(out.length<QUIZ_LEN){
+    const round=shuffle([...ws]);
+    if(out.length && round.length>1 && round[0]===out[out.length-1]) round.push(round.shift());
+    out.push(...round);
+  }
+  return out.slice(0,QUIZ_LEN);
+}
+// ひっかけの せんたくし：とりちがえたことが ある文字を ゆうせん
+function distractors(key){
+  const sameCase = c => mode==='mix' || isLower(c)===isLower(key);
+  const used=new Set([key.toUpperCase()]), out=[];
+  const conf=Object.entries(save.confuse[key]||{}).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+  for(const c of conf){ if(out.length>=2) break; if(sameCase(c)&&!used.has(c.toUpperCase())){ out.push(c); used.add(c.toUpperCase()); } }
+  for(const L of shuffle([...LETTERS])){ if(out.length>=2) break;
+    if(used.has(L)) continue;
+    const c = (mode==='mix') ? (Math.random()<.5?L:L.toLowerCase()) : (isLower(key)?L.toLowerCase():L);
+    out.push(c); used.add(L); }
+  return out;
+}
 
 function startQuiz(m){
   mode=m; ac();
-  questions=shuffle([...LETTERS]).slice(0,QUIZ_LEN); qi=0; score=0;
+  if(mode==='weak' && weakKeys().length===0){ refreshQuizMenu(); show('quizmenu'); return; }
+  questions = mode==='weak' ? pickWeak() : pickNormal();
+  qi=0; score=0; graduated=[];
   dots.innerHTML=''; for(let i=0;i<QUIZ_LEN;i++){ const d=document.createElement('div'); d.className='dot'; dots.appendChild(d); }
   show('quiz'); nextQ();
 }
 function nextQ(){
   if(qi>=QUIZ_LEN) return finish();
   locked=false; firstTry=true; fb.textContent=''; fb.className='feedback';
-  answer=questions[qi];
+  answerKey=questions[qi]; answer=answerKey.toUpperCase();
   [...dots.children].forEach((d,i)=>{ d.classList.toggle('now',i===qi); });
-  const others=shuffle(LETTERS.filter(L=>L!==answer)).slice(0,2);
-  const choices=shuffle([answer,...others]);
+  const choices=shuffle([answerKey,...distractors(answerKey)]);
   field.innerHTML='';
-  choices.forEach(L=>{
-    const g=document.createElement('button'); g.className='ghost'; g.dataset.l=L;
-    g.innerHTML=GHOST_SVG(showForm(L));
-    g.addEventListener('click',()=>pick(g,L));
+  choices.forEach(k=>{
+    const g=document.createElement('button'); g.className='ghost'; g.dataset.k=k;
+    g.innerHTML=GHOST_SVG(k);
+    g.addEventListener('click',()=>pick(g,k));
     field.appendChild(g);
   });
   document.getElementById('ask-text').innerHTML=`<span class="kana">「${KANA[answer]}」${KANA_ALT[answer]?`<small>（${KANA_ALT[answer]}）</small>`:''}</span>は どれ？`;
@@ -407,18 +486,28 @@ function throwShuriken(target, done){
   const anim=s.animate([{transform:`translate(${sx}px,${sy}px) rotate(0deg)`},{transform:`translate(${ex}px,${ey}px) rotate(900deg)`}],{duration:380,easing:'ease-in'});
   anim.onfinish=()=>{ s.remove(); done(); };
 }
-function pick(g,L){
+function pick(g,k){
   if(locked) return;
-  if(L===answer){
+  const s=st(answerKey);
+  if(k===answerKey){
     locked=true;
+    let grad=false;
+    if(firstTry){
+      s.ok++; s.streak++;
+      if(s.weak && s.streak>=GRADUATE){ s.weak=false; s.streak=0; grad=true; graduated.push(answerKey); }
+    }
+    persist();
     throwShuriken(g,()=>{
       smokeAt(g); g.classList.add('gone'); sfx.good();
       if(firstTry){ score++; dots.children[qi].classList.add('ok'); }
-      fb.textContent = firstTry ? ['やった！','おみごと！','すごい！','さすが！'][Math.random()*4|0] : 'たおした！';
+      fb.textContent = grad ? `「${answerKey}」 そつぎょう！🎓` : firstTry ? ['やった！','おみごと！','すごい！','さすが！'][Math.random()*4|0] : 'たおした！';
       fb.className='feedback good';
-      qi++; quizTimer=setTimeout(nextQ,1200);
+      qi++; quizTimer=setTimeout(nextQ, grad?1800:1200);
     });
   } else {
+    if(firstTry){ s.ng++; s.streak=0; s.weak=true; }
+    const c=save.confuse[answerKey]||(save.confuse[answerKey]={}); c[k]=(c[k]||0)+1;
+    persist();
     firstTry=false;
     g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
     sfx.bad(); fb.textContent='おしい！ もういっかい'; fb.className='feedback bad';
@@ -427,18 +516,62 @@ function pick(g,L){
 }
 function finish(){
   const stars = score>=9?3 : score>=6?2 : 1;
-  if(stars>save.quizStars[mode]){ save.quizStars[mode]=stars; persist(); }
+  if(stars>(save.quizStars[mode]||0)){ save.quizStars[mode]=stars; persist(); }
   document.getElementById('res-stars').textContent=starStr(stars);
   document.getElementById('res-face').textContent= stars===3?'🏆':'🥷';
   document.getElementById('res-title').textContent= stars===3?'めんきょかいでん！':'しゅぎょう おつかれさま！';
-  document.getElementById('res-msg').textContent = `${QUIZ_LEN}もん ちゅう ${score}もん いっぱつで たおしたよ`;
+  let msg=`${QUIZ_LEN}もん ちゅう ${score}もん いっぱつで たおしたよ`;
+  if(graduated.length) msg+=`\nそつぎょう：${graduated.join(' ')} 🎓`;
+  const w=weakKeys().length; msg += w ? `\nにがてな もじ：あと ${w}こ` : '\nにがてな もじは ないよ！';
+  document.getElementById('res-msg').textContent = msg;
   show('result');
   if(stars===3){ sfx.fanfare(); confetti(); say('めんきょかいでん！','ja'); } else { sfx.good(); }
 }
+function refreshQuizMenu(){
+  const n=weakKeys().length, b=document.getElementById('weak-btn');
+  b.disabled = n===0;
+  b.innerHTML = n ? `にがて しゅぎょう<span>${n}こ</span>` : 'にがては ないよ！';
+}
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>startQuiz(b.dataset.mode)));
-document.getElementById('go-quiz').addEventListener('click',()=>{ ac(); show('quizmenu'); });
+document.getElementById('go-quiz').addEventListener('click',()=>{ ac(); refreshQuizMenu(); show('quizmenu'); });
 document.getElementById('replay').addEventListener('click',()=>{ if(answer) sayLetter(answer); });
 document.getElementById('again').addEventListener('click',()=>startQuiz(mode));
+
+/* ---------- おうちのかたへ（きろく画面） ---------- */
+function renderParent(){
+  const rows=[];
+  for(const L of LETTERS){
+    for(const k of [L,L.toLowerCase()]){
+      const s=save.stats[k]; if(!s) continue;
+      const total=s.ok+s.ng;
+      rows.push({k, ...s, rate: total? Math.round(s.ok/total*100):0});
+    }
+  }
+  const weak=rows.filter(r=>r.weak).sort((a,b)=>b.ng-a.ng);
+  const pairs=[];
+  for(const [a,m] of Object.entries(save.confuse)) for(const [b,n] of Object.entries(m)) pairs.push({a,b,n});
+  pairs.sort((x,y)=>y.n-x.n);
+  const cell = r => `<tr class="${r.weak?'w':''}"><td class="lt">${r.k}</td><td>${r.ok}</td><td>${r.ng}</td><td>${r.rate}%</td><td>${r.weak?`苦手（連続正解 ${r.streak}/${GRADUATE}）`:'OK'}</td></tr>`;
+  document.getElementById('parent-body').innerHTML = `
+    <h3>いま苦手な文字（${weak.length}）</h3>
+    ${weak.length? `<div class="chips">${weak.map(r=>`<span class="chip">${r.k}<small>${r.streak}/${GRADUATE}</small></span>`).join('')}</div>`
+      : '<p class="muted">ありません。</p>'}
+    <p class="muted">1回目で間違えると「苦手」になり、1回目で${GRADUATE}回連続正解すると卒業します。</p>
+    <h3>よく取り違える組み合わせ</h3>
+    ${pairs.length? `<ul class="pairs">${pairs.slice(0,8).map(p=>`<li><b>${p.a}</b> を聞かれて <b>${p.b}</b> を選んだ … ${p.n}回</li>`).join('')}</ul>`
+      : '<p class="muted">まだ記録がありません。</p>'}
+    <h3>文字ごとの記録</h3>
+    ${rows.length? `<table><thead><tr><th>文字</th><th>正解</th><th>まちがい</th><th>正解率</th><th>状態</th></tr></thead><tbody>${rows.map(cell).join('')}</tbody></table>`
+      : '<p class="muted">まだクイズの記録がありません。</p>'}
+    <p class="muted">「正解」は1回目で選べた回数です。記録はこのスマホのブラウザの中だけに保存されています。</p>`;
+}
+let resetArmed=false;
+document.getElementById('go-parent').addEventListener('click',()=>{ renderParent(); resetArmed=false;
+  document.getElementById('reset').textContent='クイズの記録をリセット'; show('parent'); });
+document.getElementById('reset').addEventListener('click',e=>{
+  if(!resetArmed){ resetArmed=true; e.target.textContent='本当に消す？（もう一度タップ）'; return; }
+  save.stats={}; save.confuse={}; persist(); resetArmed=false; e.target.textContent='リセットしました'; renderParent();
+});
 
 /* ---------- お祝い ---------- */
 function confetti(){
